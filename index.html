@@ -1,0 +1,2250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#071726" />
+  <title>DOWNHILL RUSH</title>
+  <style>
+    :root {
+      --ink: #071726;
+      --ice: #8fe9ff;
+      --ice-bright: #d7f7ff;
+      --amber: #ffca4a;
+      --coral: #ff6b5c;
+      --green: #7df0b0;
+      --panel: rgba(7, 23, 38, 0.94);
+      --line: rgba(143, 233, 255, 0.24);
+      --text: #eef9ff;
+      --muted: #9db8ca;
+      --shadow: 0 24px 70px rgba(0, 10, 20, 0.42);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--ink);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    #app, #app canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: rgba(13, 38, 59, 0.82);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 12px 18px;
+      min-width: 180px;
+      letter-spacing: 0.13em;
+      font-weight: 750;
+      font-size: 12px;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: rgba(22, 61, 88, 0.94);
+      border-color: rgba(143, 233, 255, 0.62);
+    }
+
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      color: var(--ink);
+      background: linear-gradient(135deg, var(--ice-bright), var(--ice));
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+
+    button.quiet {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .menu-gradient {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(4, 15, 26, 0.94) 0%, rgba(4, 15, 26, 0.55) 42%, rgba(4, 15, 26, 0.02) 72%),
+        linear-gradient(0deg, rgba(4, 15, 26, 0.62) 0%, transparent 45%);
+      pointer-events: none;
+    }
+
+    .menu-panel {
+      position: relative;
+      justify-self: start;
+      margin-left: clamp(28px, 7vw, 120px);
+      width: min(480px, 84vw);
+    }
+
+    .eyebrow {
+      color: var(--ice);
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .logo {
+      position: relative;
+      margin: 0;
+      font-size: clamp(58px, 8vw, 104px);
+      line-height: 0.84;
+      letter-spacing: -0.055em;
+      font-weight: 950;
+      text-transform: uppercase;
+      text-shadow: 0 12px 42px rgba(0, 0, 0, 0.35);
+    }
+
+    .logo span { color: var(--ice); }
+
+    .logo::before {
+      content: "";
+      position: absolute;
+      left: -22px;
+      top: 8px;
+      width: 12px;
+      height: 76%;
+      background: linear-gradient(var(--ice), transparent);
+      clip-path: polygon(0 100%, 50% 0, 100% 100%);
+      opacity: 0.85;
+    }
+
+    .tagline {
+      margin: 26px 0 34px;
+      font-size: 17px;
+      color: #cbe4f1;
+      letter-spacing: 0.04em;
+    }
+
+    .menu-actions, .panel-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .menu-note {
+      margin-top: 30px;
+      max-width: 390px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .panel {
+      position: relative;
+      width: min(520px, 90vw);
+      padding: 30px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--ice);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      pointer-events: auto;
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 34px;
+      letter-spacing: 0.06em;
+    }
+
+    .panel-copy {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 0 0 20px;
+    }
+
+    .pause-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(390px, 90vw);
+    }
+
+    .pause-panel button { width: 100%; }
+
+    .controls-panel {
+      width: min(680px, 92vw);
+      max-height: 86vh;
+      overflow: auto;
+    }
+
+    .bind-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      margin: 18px 0;
+    }
+
+    .bind-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: center;
+      padding: 11px 4px;
+      border-bottom: 1px solid rgba(143, 233, 255, 0.1);
+      font-size: 13px;
+    }
+
+    .bind-row:last-child { border-bottom: 0; }
+
+    .bind-keys {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .key-or {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    button.key {
+      min-width: 92px;
+      padding: 8px 10px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      background: rgba(5, 18, 30, 0.9);
+    }
+
+    button.key.listening {
+      color: var(--ink);
+      background: var(--amber);
+      border-color: #fff2c2;
+    }
+
+    .panel-actions {
+      flex-direction: row;
+      justify-content: space-between;
+    }
+
+    .panel-actions button { min-width: 160px; }
+
+    .panel-foot {
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+
+    .hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, filter 160ms ease;
+    }
+
+    .hud.hidden { display: none; }
+
+    .hud.dimmed {
+      opacity: 0.55;
+      filter: saturate(0.7);
+    }
+
+    .hud-left {
+      position: absolute;
+      left: 24px;
+      top: 22px;
+      width: 210px;
+    }
+
+    .speed-block {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      text-shadow: 0 5px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .speed-block span {
+      font-size: 54px;
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-block small {
+      color: var(--ice);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      font-weight: 800;
+    }
+
+    .status-line {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+    }
+
+    .status-line span {
+      padding: 5px 7px;
+      background: rgba(7, 23, 38, 0.66);
+      border: 1px solid var(--line);
+    }
+
+    .pop-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .pop-bar, .progress-track {
+      position: relative;
+      overflow: hidden;
+      background: rgba(7, 23, 38, 0.72);
+      border: 1px solid var(--line);
+    }
+
+    .pop-bar {
+      width: 150px;
+      height: 6px;
+    }
+
+    .pop-bar i, .progress-track i {
+      position: absolute;
+      inset: 0;
+      display: block;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, var(--ice), var(--amber));
+    }
+
+    .hud-right {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      width: 210px;
+      text-align: right;
+    }
+
+    .progress-label, .checkpoint-line, .timer-line {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      font-weight: 800;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      height: 7px;
+      margin-top: 8px;
+    }
+
+    .checkpoint-line {
+      margin-top: 10px;
+      color: var(--muted);
+    }
+
+    .checkpoint-line b { color: var(--text); }
+
+    .timer-line {
+      margin-top: 6px;
+      color: var(--ice);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint-bar {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      padding: 8px 14px;
+      background: rgba(7, 23, 38, 0.58);
+      border: 1px solid rgba(143, 233, 255, 0.16);
+      color: rgba(230, 247, 255, 0.78);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .landing-card {
+      position: absolute;
+      left: 50%;
+      top: 18%;
+      transform: translate(-50%, -8px);
+      min-width: 280px;
+      padding: 14px 18px;
+      background: rgba(7, 23, 38, 0.86);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--ice);
+      opacity: 0;
+      transition: opacity 160ms ease, transform 160ms ease;
+      text-align: center;
+    }
+
+    .landing-card.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .landing-card strong {
+      display: block;
+      font-size: 15px;
+      letter-spacing: 0.16em;
+    }
+
+    .landing-card span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .landing-card.perfect { border-left-color: var(--green); }
+    .landing-card.good { border-left-color: var(--ice); }
+    .landing-card.poor { border-left-color: var(--amber); }
+    .landing-card.crash { border-left-color: var(--coral); }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 9%;
+      transform: translateX(-50%);
+      padding: 10px 16px;
+      background: rgba(7, 23, 38, 0.88);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      opacity: 0;
+      transition: opacity 160ms ease;
+      white-space: nowrap;
+    }
+
+    .toast.visible { opacity: 1; }
+    .toast.accent {
+      border-color: var(--ice);
+      color: var(--ice-bright);
+    }
+    .toast.warn {
+      border-color: var(--coral);
+      color: #ffd4cf;
+    }
+
+    .crash-banner {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%);
+      padding: 12px 22px;
+      background: rgba(50, 8, 8, 0.74);
+      border: 1px solid rgba(255, 107, 92, 0.7);
+      color: #ffd7d2;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+
+    .crash-banner.visible { opacity: 1; }
+
+    .fatal {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      padding: 30px;
+      background: var(--ink);
+      pointer-events: auto;
+    }
+
+    .fatal h1 {
+      color: var(--ice);
+      letter-spacing: 0.08em;
+    }
+
+    .fatal p { color: var(--muted); }
+
+    @media (max-width: 760px) {
+      .hud-left { left: 14px; top: 14px; }
+      .hud-right { right: 14px; top: 14px; width: 150px; }
+      .speed-block span { font-size: 40px; }
+      .hint-bar { display: none; }
+      .bind-row { grid-template-columns: 1fr; gap: 8px; }
+      .panel-actions { flex-direction: column; }
+      .menu-panel { margin-left: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="ui-root">
+    <div id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="speed-block">
+          <span id="speedValue">0</span><small>KM/H</small>
+        </div>
+        <div class="status-line">
+          <span id="stanceValue">FORWARD</span>
+          <span id="airValue">GROUNDED</span>
+        </div>
+        <div class="pop-wrap">
+          <span>POP</span>
+          <div class="pop-bar"><i id="popFill"></i></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="progress-label"><span>DESCENT</span><span id="progressValue">0%</span></div>
+        <div class="progress-track"><i id="progressFill"></i></div>
+        <div class="checkpoint-line">CHECKPOINT <b id="checkpointValue">1 / 3</b></div>
+        <div class="timer-line" id="timerValue">00:00.0</div>
+      </div>
+
+      <div id="landingCard" class="landing-card"></div>
+      <div id="toast" class="toast"></div>
+      <div id="crashBanner" class="crash-banner">CRASH · RECOVERING</div>
+
+      <div class="hint-bar">
+        A/D CARVE · W TUCK · S BRAKE · SPACE POP · X SWITCH · R RESET · ESC PAUSE
+      </div>
+    </div>
+
+    <div id="overlay" class="overlay visible"></div>
+  </div>
+
+  <!-- Three.js r155 still provides a global UMD build, so this works as a single static file. -->
+  <script src="https://unpkg.com/three@0.155.0/build/three.min.js"></script>
+  <script>
+    if (!window.THREE) {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.155.0/three.min.js"><\/script>');
+    }
+  </script>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const uiRoot = document.getElementById('ui-root');
+
+    function fatal(title, message) {
+      uiRoot.innerHTML = `
+        <div class="fatal">
+          <h1>${title}</h1>
+          <p>${message}</p>
+        </div>`;
+    }
+
+    if (!window.THREE) {
+      fatal('DOWNHILL RUSH', 'Three.js could not load. Check your internet connection or host the Three.js file locally.');
+      return;
+    }
+
+    const testCanvas = document.createElement('canvas');
+    if (!testCanvas.getContext('webgl2')) {
+      fatal('DOWNHILL RUSH', 'WebGL 2 is required. Use a current desktop browser with hardware acceleration enabled.');
+      return;
+    }
+
+    const SLOTS_PER_ACTION = 2;
+    const ACTION_ORDER = [
+      'skiLeft', 'skiRight', 'tuck', 'brake', 'jump',
+      'toggleStance', 'reset', 'pause'
+    ];
+
+    const ACTION_LABELS = {
+      skiLeft: 'Ski left / carve left',
+      skiRight: 'Ski right / carve right',
+      tuck: 'Tuck for speed',
+      brake: 'Brake / snowplow',
+      jump: 'Load and pop jump',
+      reset: 'Reset to checkpoint',
+      pause: 'Pause / resume',
+      toggleStance: 'Toggle switch stance'
+    };
+
+    const DEFAULT_BINDINGS = {
+      skiLeft: ['KeyA', 'ArrowLeft'],
+      skiRight: ['KeyD', 'ArrowRight'],
+      tuck: ['KeyW', 'ArrowUp'],
+      brake: ['KeyS', 'ArrowDown'],
+      jump: ['Space', ''],
+      toggleStance: ['KeyX', ''],
+      reset: ['KeyR', ''],
+      pause: ['Escape', 'KeyP']
+    };
+
+    const TOP_HEIGHT = 120;
+    const MOUNTAIN_LENGTH = 900;
+    const GRAVITY = 26;
+    const SKI_OFFSET = 0.08;
+    const MAX_SPEED = 46;
+    const WORLD_HALF_WIDTH = 78;
+
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const damp = (current, target, lambda, dt) =>
+      target + (current - target) * Math.exp(-lambda * dt);
+    const normalizeAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+    function dampVec3(value, target, lambda, dt) {
+      const k = 1 - Math.exp(-lambda * dt);
+      value.x += (target.x - value.x) * k;
+      value.y += (target.y - value.y) * k;
+      value.z += (target.z - value.z) * k;
+      return value;
+    }
+
+    /** Local -Z is the skier / ski-tip forward direction. */
+    function forwardFromYaw(yaw, out = new THREE.Vector3()) {
+      return out.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+    }
+
+    /** Local +X is the anatomical/ski right direction. */
+    function rightFromYaw(yaw, out = new THREE.Vector3()) {
+      return out.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    }
+
+    function codeLabel(code) {
+      if (!code) return 'Unbound';
+      const labels = {
+        Space: 'SPACE',
+        Escape: 'ESC',
+        ArrowLeft: '←',
+        ArrowRight: '→',
+        ArrowUp: '↑',
+        ArrowDown: '↓',
+        ShiftLeft: 'L-SHIFT',
+        ShiftRight: 'R-SHIFT',
+        ControlLeft: 'L-CTRL',
+        ControlRight: 'R-CTRL'
+      };
+      if (labels[code]) return labels[code];
+      if (code.startsWith('Key')) return code.slice(3);
+      if (code.startsWith('Digit')) return code.slice(5);
+      return code.replace(/([a-z])([A-Z])/g, '$1 $2');
+    }
+
+    function formatRunTime(seconds) {
+      const minutes = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      const tenths = Math.floor((seconds * 10) % 10);
+      return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+    }
+
+    class InputSystem {
+      constructor() {
+        this.storageKey = 'downhill-rush.bindings.v1';
+        this.pressed = new Set();
+        this.justPressed = new Set();
+        this.justReleased = new Set();
+        this.rebindTarget = null;
+        this.onBindingsChanged = null;
+        this.bindings = this.load();
+
+        this.onKeyDown = this.onKeyDown.bind(this);
+        this.onKeyUp = this.onKeyUp.bind(this);
+        this.onBlur = this.onBlur.bind(this);
+
+        window.addEventListener('keydown', this.onKeyDown, { passive: false });
+        window.addEventListener('keyup', this.onKeyUp, { passive: false });
+        window.addEventListener('blur', this.onBlur);
+      }
+
+      load() {
+        try {
+          const raw = localStorage.getItem(this.storageKey);
+          if (!raw) return this.sanitize(DEFAULT_BINDINGS);
+          return this.sanitize({ ...DEFAULT_BINDINGS, ...JSON.parse(raw) });
+        } catch {
+          return this.sanitize(DEFAULT_BINDINGS);
+        }
+      }
+
+      sanitize(input) {
+        const out = {};
+        for (const action of ACTION_ORDER) {
+          const source = Array.isArray(input[action])
+            ? input[action].slice(0, SLOTS_PER_ACTION)
+            : [];
+          const slots = [];
+          for (let i = 0; i < SLOTS_PER_ACTION; i++) {
+            slots.push(typeof source[i] === 'string' ? source[i] : '');
+          }
+          out[action] = slots;
+        }
+        return out;
+      }
+
+      save() {
+        try {
+          localStorage.setItem(this.storageKey, JSON.stringify(this.bindings));
+        } catch {
+          /* Private browsing: input still works for this session. */
+        }
+        if (this.onBindingsChanged) this.onBindingsChanged();
+      }
+
+      boundCodes() {
+        const codes = new Set();
+        for (const action of ACTION_ORDER) {
+          for (const code of this.bindings[action]) {
+            if (code) codes.add(code);
+          }
+        }
+        return codes;
+      }
+
+      shouldCapture(code) {
+        return this.boundCodes().has(code);
+      }
+
+      onKeyDown(event) {
+        if (this.rebindTarget) {
+          event.preventDefault();
+          this.assignRebind(event.code);
+          return;
+        }
+
+        if (!this.shouldCapture(event.code)) return;
+        event.preventDefault();
+
+        if (!event.repeat) this.justPressed.add(event.code);
+        this.pressed.add(event.code);
+      }
+
+      onKeyUp(event) {
+        if (this.rebindTarget) return;
+        if (!this.shouldCapture(event.code)) return;
+        event.preventDefault();
+        this.pressed.delete(event.code);
+        this.justReleased.add(event.code);
+      }
+
+      onBlur() {
+        this.pressed.clear();
+        this.justPressed.clear();
+        this.justReleased.clear();
+      }
+
+      assignRebind(code) {
+        if (!this.rebindTarget) return;
+
+        for (const action of ACTION_ORDER) {
+          for (let i = 0; i < this.bindings[action].length; i++) {
+            if (this.bindings[action][i] === code) this.bindings[action][i] = '';
+          }
+        }
+
+        this.bindings[this.rebindTarget.action][this.rebindTarget.index] = code;
+        this.rebindTarget = null;
+        this.save();
+      }
+
+      beginRebind(action, index) {
+        this.rebindTarget = { action, index };
+        if (this.onBindingsChanged) this.onBindingsChanged();
+      }
+
+      cancelRebind() {
+        this.rebindTarget = null;
+        if (this.onBindingsChanged) this.onBindingsChanged();
+      }
+
+      resetDefaults() {
+        this.bindings = this.sanitize(DEFAULT_BINDINGS);
+        this.rebindTarget = null;
+        this.save();
+      }
+
+      isDown(action) {
+        return this.bindings[action].some(code => code && this.pressed.has(code));
+      }
+
+      wasPressed(action) {
+        return this.bindings[action].some(code => code && this.justPressed.has(code));
+      }
+
+      wasReleased(action) {
+        return this.bindings[action].some(code => code && this.justReleased.has(code));
+      }
+
+      /** Positive = carve/turn left in player-screen space. */
+      steerAxis() {
+        return (this.isDown('skiLeft') ? 1 : 0) - (this.isDown('skiRight') ? 1 : 0);
+      }
+
+      getBindingLabel(action, index) {
+        if (
+          this.rebindTarget &&
+          this.rebindTarget.action === action &&
+          this.rebindTarget.index === index
+        ) return 'Press key…';
+        return codeLabel(this.bindings[action][index] || '');
+      }
+
+      endFrame() {
+        this.justPressed.clear();
+        this.justReleased.clear();
+      }
+    }
+
+    class Mountain {
+      constructor() {
+        this.group = new THREE.Group();
+        this.group.name = 'Phase1Mountain';
+        this.checkpointZ = [0, -300, -600];
+        this.startZ = -6;
+        this.finishZ = -890;
+
+        this.group.add(this.buildTerrainMesh());
+        this.group.add(this.buildPinesAndBoundary());
+        this.group.add(this.buildGates());
+      }
+
+      /** z goes downhill from 0 to -900; s increases from top to bottom. */
+      height(x, z) {
+        const s = Math.max(-25, -z);
+        const downhill = Math.min(s, MOUNTAIN_LENGTH);
+
+        let h = TOP_HEIGHT - 0.16 * downhill;
+        h += 1.35 * Math.sin(x * 0.035 + downhill * 0.018) * Math.cos(downhill * 0.011);
+        h += 0.65 * Math.sin(downhill * 0.047 + x * 0.012);
+        h += 0.45 * Math.sin(downhill * 0.09) * Math.cos(x * 0.05);
+
+        const edge = Math.max(0, Math.abs(x) - 56);
+        h += edge * edge * 0.045;
+
+        h += this.kicker(downhill, x, 300, 326, 0, 4.4, 13);
+        h += this.kicker(downhill, x, 565, 586, -18, 3.2, 10);
+        return h;
+      }
+
+      kicker(s, x, start, lip, laneX, height, width) {
+        const lane = Math.exp(-Math.pow((x - laneX) / width, 2));
+        if (s < start || s > lip + 12) return 0;
+
+        if (s <= lip) {
+          const t = clamp((s - start) / (lip - start), 0, 1);
+          return height * (t * t * (3 - 2 * t)) * lane;
+        }
+        return height * Math.max(0, 1 - (s - lip) / 12) * lane;
+      }
+
+      derivatives(x, z) {
+        const e = 0.35;
+        return {
+          hx: (this.height(x + e, z) - this.height(x - e, z)) / (2 * e),
+          hz: (this.height(x, z + e) - this.height(x, z - e)) / (2 * e)
+        };
+      }
+
+      heightVelocity(x, z, vx, vz) {
+        const d = this.derivatives(x, z);
+        return d.hx * vx + d.hz * vz;
+      }
+
+      normal(x, z, out = new THREE.Vector3()) {
+        const d = this.derivatives(x, z);
+        return out.set(-d.hx, 1, -d.hz).normalize();
+      }
+
+      tangentGravity(x, z, out = new THREE.Vector3()) {
+        const n = this.normal(x, z, new THREE.Vector3());
+        out.set(0, -GRAVITY, 0);
+        out.addScaledVector(n, GRAVITY * n.y);
+        return out;
+      }
+
+      progress(z) {
+        return clamp(-z / MOUNTAIN_LENGTH, 0, 1);
+      }
+
+      checkpointIndexFor(z) {
+        for (let i = this.checkpointZ.length - 1; i >= 0; i--) {
+          if (z <= this.checkpointZ[i]) return i;
+        }
+        return 0;
+      }
+
+      clampX(x) {
+        return clamp(x, -WORLD_HALF_WIDTH, WORLD_HALF_WIDTH);
+      }
+
+      buildTerrainMesh() {
+        const nx = 100;
+        const nz = 180;
+        const xMin = -85, xMax = 85;
+        const zMin = -940, zMax = 25;
+
+        const positions = [];
+        const colors = [];
+        const indices = [];
+
+        const snow = new THREE.Color(0xf2f8ff);
+        const blueShadow = new THREE.Color(0x9fc0dc);
+        const color = new THREE.Color();
+        const tmpNormal = new THREE.Vector3();
+
+        for (let iz = 0; iz <= nz; iz++) {
+          const z = zMax + (zMin - zMax) * (iz / nz);
+          for (let ix = 0; ix <= nx; ix++) {
+            const x = xMin + (xMax - xMin) * (ix / nx);
+            const y = this.height(x, z);
+            positions.push(x, y, z);
+
+            this.normal(x, z, tmpNormal);
+            const slope = clamp((1 - tmpNormal.y) * 3.2, 0, 1);
+            const variation = 0.965 + 0.025 * Math.sin(x * 0.13 + z * 0.07);
+            color.copy(snow).lerp(blueShadow, slope * 0.34).multiplyScalar(variation);
+            colors.push(color.r, color.g, color.b);
+          }
+        }
+
+        for (let iz = 0; iz < nz; iz++) {
+          for (let ix = 0; ix < nx; ix++) {
+            const a = iz * (nx + 1) + ix;
+            const b = a + 1;
+            const c = a + (nx + 1);
+            const d = c + 1;
+            indices.push(a, b, c, b, d, c);
+          }
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setIndex(indices);
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        geometry.computeVertexNormals();
+
+        const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.88,
+          metalness: 0.02
+        }));
+        mesh.name = 'SnowHeightfield';
+        mesh.receiveShadow = true;
+        return mesh;
+      }
+
+      buildPinesAndBoundary() {
+        const group = new THREE.Group();
+        group.name = 'PurposefulBoundary';
+
+        const trunkGeo = new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6);
+        const coneGeo = new THREE.ConeGeometry(1.05, 3.5, 7);
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3326, roughness: 0.95 });
+        const pineMat = new THREE.MeshStandardMaterial({
+          color: 0x174b42,
+          roughness: 0.9,
+          flatShading: true
+        });
+        const poleGeo = new THREE.CylinderGeometry(0.055, 0.055, 1.6, 6);
+        const poleMat = new THREE.MeshStandardMaterial({
+          color: 0xffb35c,
+          emissive: 0x3a1b00,
+          emissiveIntensity: 0.2,
+          roughness: 0.6
+        });
+
+        for (let s = 40; s <= 860; s += 34) {
+          for (const side of [-1, 1]) {
+            const x = side * (62 + 3 * Math.sin(s * 0.061));
+            const z = -s;
+            const y = this.height(x, z);
+
+            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+            trunk.position.set(x, y + 0.8, z);
+            trunk.castShadow = true;
+            trunk.receiveShadow = true;
+            group.add(trunk);
+
+            const cone = new THREE.Mesh(coneGeo, pineMat);
+            cone.position.set(x, y + 2.65, z);
+            cone.scale.setScalar(0.84 + 0.14 * Math.sin(s * 0.11 + side));
+            cone.castShadow = true;
+            cone.receiveShadow = true;
+            group.add(cone);
+          }
+        }
+
+        for (let s = 80; s < 880; s += 80) {
+          for (const side of [-1, 1]) {
+            const x = side * 58;
+            const z = -s;
+            const pole = new THREE.Mesh(poleGeo, poleMat);
+            pole.position.set(x, this.height(x, z) + 0.8, z);
+            pole.castShadow = true;
+            group.add(pole);
+          }
+        }
+
+        return group;
+      }
+
+      buildGates() {
+        const group = new THREE.Group();
+        group.name = 'StartCheckpointFinishGates';
+        group.add(this.makeGate(this.startZ, 0x7ee7ff));
+        for (const z of this.checkpointZ.slice(1)) group.add(this.makeGate(z, 0xffd166));
+        group.add(this.makeGate(this.finishZ, 0xff6b5c));
+        return group;
+      }
+
+      makeGate(z, color) {
+        const gate = new THREE.Group();
+        const material = new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.16,
+          roughness: 0.52,
+          metalness: 0.08
+        });
+        const poleGeo = new THREE.CylinderGeometry(0.085, 0.085, 4.2, 8);
+        const bannerGeo = new THREE.BoxGeometry(6.6, 0.34, 0.16);
+
+        for (const x of [-3.2, 3.2]) {
+          const pole = new THREE.Mesh(poleGeo, material);
+          pole.position.set(x, this.height(x, z) + 2.1, z);
+          pole.castShadow = true;
+          gate.add(pole);
+        }
+
+        const bannerY = (this.height(-3.2, z) + this.height(3.2, z)) * 0.5 + 4.05;
+        const banner = new THREE.Mesh(bannerGeo, material);
+        banner.position.set(0, bannerY, z);
+        banner.castShadow = true;
+        gate.add(banner);
+        return gate;
+      }
+    }
+
+    class SkiPhysics {
+      constructor(mountain, input) {
+        this.mountain = mountain;
+        this.input = input;
+
+        this.elapsed = 0;
+        this.checkpointIndex = 0;
+        this.runComplete = false;
+        this.lastLanding = null;
+        this.crashTimer = 0;
+
+        this._gTan = new THREE.Vector3();
+        this._n = new THREE.Vector3();
+        this._f = new THREE.Vector3();
+        this._r = new THREE.Vector3();
+        this._hDir = new THREE.Vector3();
+
+        this.state = {
+          position: new THREE.Vector3(),
+          velocity: new THREE.Vector3(),
+          travelDir: new THREE.Vector3(0, 0, -1),
+
+          skiYaw: 0,
+          facingYaw: 0,
+          skiOrientation: 0,
+
+          stance: 'forward',
+          stanceSign: 1,
+
+          yawVelocity: 0,
+          rotationalVelocity: { yaw: 0, pitch: 0, roll: 0 },
+
+          grounded: true,
+          airTime: 0,
+          balance: 1,
+          popCharge: 0,
+
+          steer: 0,
+          tuck: false,
+          brake: false,
+
+          crashing: false,
+          crashTimer: 0
+        };
+
+        this.reset(0);
+      }
+
+      get speed() {
+        return Math.hypot(this.state.velocity.x, this.state.velocity.z);
+      }
+
+      get speedKmh() {
+        return this.speed * 3.6;
+      }
+
+      get progress() {
+        return this.mountain.progress(this.state.position.z);
+      }
+
+      reset(checkpointIndex = this.checkpointIndex) {
+        this.checkpointIndex = clamp(checkpointIndex, 0, this.mountain.checkpointZ.length - 1);
+
+        const z = this.mountain.checkpointZ[this.checkpointIndex];
+        const x = 0;
+        const yaw = this.state.stance === 'switch' ? Math.PI : 0;
+        const travelForward = forwardFromYaw(yaw, this._f).multiplyScalar(this.state.stanceSign);
+
+        this.state.position.set(x, this.mountain.height(x, z) + SKI_OFFSET, z);
+        this.state.velocity.copy(travelForward).multiplyScalar(6);
+        this.state.travelDir.copy(travelForward);
+
+        this.state.skiYaw = yaw;
+        this.state.facingYaw = yaw;
+        this.state.skiOrientation = yaw;
+        this.state.yawVelocity = 0;
+        this.state.rotationalVelocity.yaw = 0;
+        this.state.rotationalVelocity.pitch = 0;
+        this.state.rotationalVelocity.roll = 0;
+
+        this.state.grounded = true;
+        this.state.airTime = 0;
+        this.state.balance = 1;
+        this.state.popCharge = 0;
+        this.state.steer = 0;
+        this.state.tuck = false;
+        this.state.brake = false;
+        this.state.crashing = false;
+        this.state.crashTimer = 0;
+
+        this.crashTimer = 0;
+        this.runComplete = false;
+        this.lastLanding = null;
+      }
+
+      update(dt) {
+        this.elapsed += dt;
+        this.handleDiscreteInput();
+
+        const steps = Math.max(1, Math.ceil(dt / 0.012));
+        const h = dt / steps;
+        for (let i = 0; i < steps; i++) this.step(h);
+
+        this.updateDerived(dt);
+      }
+
+      handleDiscreteInput() {
+        if (this.input.wasPressed('reset')) this.reset(this.checkpointIndex);
+        if (this.input.wasPressed('toggleStance')) this.toggleStance();
+      }
+
+      /**
+       * Phase 1 stance toggle preserves velocity.
+       * Forward: tips / body downhill, velocity downhill.
+       * Switch: tips / body uphill, velocity STILL downhill.
+       */
+      toggleStance() {
+        const next = this.state.stance === 'forward' ? 'switch' : 'forward';
+        this.state.stance = next;
+        this.state.stanceSign = next === 'forward' ? 1 : -1;
+        this.state.skiYaw = normalizeAngle(this.state.skiYaw + Math.PI);
+        this.state.facingYaw = this.state.skiYaw;
+        this.state.skiOrientation = this.state.skiYaw;
+        this.state.yawVelocity = 0;
+        this.state.rotationalVelocity.yaw = 0;
+      }
+
+      step(h) {
+        if (this.crashTimer > 0) {
+          this.crashTimer -= h;
+          this.state.crashing = true;
+          this.state.crashTimer = this.crashTimer;
+          this.state.velocity.multiplyScalar(Math.exp(-3.5 * h));
+
+          if (this.crashTimer <= 0) {
+            this.state.crashing = false;
+            this.reset(this.checkpointIndex);
+          }
+          return;
+        }
+
+        if (this.state.grounded) this.stepGround(h);
+        else this.stepAir(h);
+
+        this.enforceBounds();
+      }
+
+      stepGround(h) {
+        const s = this.state;
+        const p = s.position;
+        const v = s.velocity;
+
+        const steer = this.input.steerAxis();
+        const tuck = this.input.isDown('tuck');
+        const brake = this.input.isDown('brake');
+
+        s.steer = steer;
+        s.tuck = tuck;
+        s.brake = brake;
+        s.crashing = false;
+        s.crashTimer = 0;
+
+        const speedBeforeTurn = Math.hypot(v.x, v.z);
+        const turnScale =
+          clamp(0.55 + speedBeforeTurn * 0.035, 0.55, 2.05) *
+          (tuck ? 0.72 : 1) *
+          (brake ? 0.86 : 1);
+
+        const desiredYawVelocity = steer * turnScale;
+        s.yawVelocity = damp(s.yawVelocity, desiredYawVelocity, 9, h);
+        s.skiYaw = normalizeAngle(s.skiYaw + s.yawVelocity * h);
+        s.facingYaw = s.skiYaw;
+        s.skiOrientation = s.skiYaw;
+        s.rotationalVelocity.yaw = s.yawVelocity;
+
+        this.mountain.tangentGravity(p.x, p.z, this._gTan);
+        v.addScaledVector(this._gTan, h);
+
+        const hs = Math.hypot(v.x, v.z);
+        this._hDir.set(v.x, 0, v.z);
+        if (hs > 0.001) {
+          this._hDir.multiplyScalar(1 / hs);
+          const drag = (tuck ? 0.0055 : 0.012) * hs * hs + (brake ? 11.5 : 1.15);
+          const decel = Math.min(hs, drag * h);
+          v.addScaledVector(this._hDir, -decel);
+        }
+
+        const travelForward = forwardFromYaw(s.skiYaw, this._f).multiplyScalar(s.stanceSign);
+        const skiRight = rightFromYaw(s.skiYaw, this._r);
+
+        const along = v.dot(travelForward);
+        const lateral = v.dot(skiRight);
+        const edgeGrip = tuck ? 5.2 : brake ? 3.0 : 7.4;
+        v.addScaledVector(skiRight, -lateral * (1 - Math.exp(-edgeGrip * h)));
+
+        const carveLoss = Math.abs(s.yawVelocity) * Math.abs(lateral) * 0.035 * h;
+        if (carveLoss > 0 && along > 0) {
+          v.addScaledVector(travelForward, -Math.min(along, carveLoss));
+        }
+
+        const capped = Math.hypot(v.x, v.z);
+        if (capped > MAX_SPEED) {
+          const k = MAX_SPEED / capped;
+          v.x *= k;
+          v.z *= k;
+        }
+
+        if (this.input.isDown('jump')) {
+          s.popCharge = clamp(s.popCharge + h / 0.55, 0, 1);
+        }
+
+        if (this.input.wasReleased('jump')) {
+          if (s.popCharge > 0.06) {
+            const currentSpeed = Math.hypot(v.x, v.z);
+            const n = this.mountain.normal(p.x, p.z, this._n);
+            const impulse = 4.5 + s.popCharge * 7.5 + Math.min(currentSpeed, MAX_SPEED) * 0.035;
+
+            v.addScaledVector(n, impulse);
+            v.addScaledVector(travelForward, impulse * 0.08);
+
+            s.grounded = false;
+            s.airTime = 0;
+            s.popCharge = 0;
+            s.yawVelocity *= 0.35;
+            p.y += 0.05;
+            return;
+          }
+          s.popCharge = 0;
+        }
+
+        const previousY = v.y;
+        const desiredY = this.mountain.heightVelocity(p.x, p.z, v.x, v.z);
+        const requiredAy = (desiredY - previousY) / h;
+
+        // Convex lips / kicker drop-offs: terrain cannot pull skis downward
+        // faster than gravity, so the skier becomes airborne with momentum.
+        if (requiredAy < -GRAVITY * 0.92 && Math.hypot(v.x, v.z) > 7) {
+          s.grounded = false;
+          s.airTime = 0;
+          v.y = previousY;
+          p.y = this.mountain.height(p.x, p.z) + SKI_OFFSET + 0.04;
+          s.popCharge = 0;
+          return;
+        }
+
+        v.y = desiredY;
+        p.addScaledVector(v, h);
+        this.enforceBounds();
+
+        p.y = this.mountain.height(p.x, p.z) + SKI_OFFSET;
+        this.updateCheckpoint();
+      }
+
+      stepAir(h) {
+        const s = this.state;
+        const p = s.position;
+        const v = s.velocity;
+
+        s.steer = 0;
+        s.tuck = this.input.isDown('tuck');
+        s.brake = false;
+        s.airTime += h;
+
+        v.y -= GRAVITY * h;
+
+        const hs = Math.hypot(v.x, v.z);
+        this._hDir.set(v.x, 0, v.z);
+        if (hs > 0.001) {
+          this._hDir.multiplyScalar(1 / hs);
+          const airDrag = 0.0015 * hs * hs * h;
+          v.addScaledVector(this._hDir, -Math.min(hs, airDrag));
+        }
+
+        // Phase 1 has no trick rotations; existing yaw velocity settles gently.
+        // Phase 2 will replace this with gradual release cushioning per trick axis.
+        s.yawVelocity = damp(s.yawVelocity, 0, 2.4, h);
+        s.skiYaw = normalizeAngle(s.skiYaw + s.yawVelocity * h);
+        s.facingYaw = s.skiYaw;
+        s.skiOrientation = s.skiYaw;
+        s.rotationalVelocity.yaw = s.yawVelocity;
+
+        p.addScaledVector(v, h);
+        this.enforceBounds();
+
+        const terrainY = this.mountain.height(p.x, p.z) + SKI_OFFSET;
+        const desiredY = this.mountain.heightVelocity(p.x, p.z, v.x, v.z);
+
+        if (p.y <= terrainY && v.y <= desiredY) {
+          this.land(terrainY, desiredY);
+        }
+      }
+
+      land(terrainY, desiredY) {
+        const s = this.state;
+        const v = s.velocity;
+
+        const speed = Math.hypot(v.x, v.z);
+        this._hDir.set(v.x, 0, v.z);
+        const travelForward = forwardFromYaw(s.skiYaw, this._f).multiplyScalar(s.stanceSign);
+
+        if (speed > 0.001) this._hDir.multiplyScalar(1 / speed);
+        else this._hDir.copy(travelForward);
+
+        const alignment = clamp(this._hDir.dot(travelForward), -1, 1);
+        const impact = Math.max(0, desiredY - v.y);
+        const switchLanding = s.stance === 'switch';
+
+        let quality;
+        if (impact > 19 || alignment < 0.18 || Math.abs(s.yawVelocity) > 2.6) {
+          quality = 'crash';
+        } else if (alignment > 0.88 && impact < 8 && s.balance > 0.62) {
+          quality = 'perfect';
+        } else if (alignment > 0.68 && impact < 12) {
+          quality = 'good';
+        } else {
+          quality = 'poor';
+        }
+
+        this.lastLanding = {
+          quality,
+          switchLanding,
+          alignment,
+          impact,
+          speed,
+          time: performance.now()
+        };
+
+        s.position.y = terrainY;
+        s.grounded = true;
+        s.airTime = 0;
+        s.popCharge = 0;
+        s.yawVelocity *= 0.5;
+
+        if (quality === 'crash') {
+          s.crashing = true;
+          this.crashTimer = 1.15;
+          s.crashTimer = this.crashTimer;
+          s.balance = 0;
+          v.set(0, 0, 0);
+          return;
+        }
+
+        s.crashing = false;
+        s.crashTimer = 0;
+        v.y = desiredY;
+
+        // Clean switch landings are NOT penalized. Evaluation uses actual
+        // stability, alignment and impact, not "facing downhill".
+        if (quality === 'perfect') s.balance = 1;
+        else if (quality === 'good') s.balance = 0.82;
+        else {
+          s.balance = 0.5;
+          v.x *= 0.75;
+          v.z *= 0.75;
+        }
+
+        this.updateCheckpoint();
+      }
+
+      enforceBounds() {
+        const p = this.state.position;
+        const v = this.state.velocity;
+
+        const x = this.mountain.clampX(p.x);
+        if (x !== p.x) {
+          p.x = x;
+          v.x *= -0.25;
+        }
+
+        if (p.z > 30) {
+          p.z = 30;
+          v.z = Math.min(v.z, 0) * 0.3;
+        }
+
+        if (p.z < -950) {
+          p.z = -950;
+          v.z = Math.max(v.z, 0) * 0.2;
+        }
+      }
+
+      updateCheckpoint() {
+        const index = this.mountain.checkpointIndexFor(this.state.position.z);
+        if (index > this.checkpointIndex && this.state.grounded) {
+          this.checkpointIndex = index;
+        }
+        if (this.progress >= 1) this.runComplete = true;
+      }
+
+      updateDerived(dt) {
+        const s = this.state;
+        const v = s.velocity;
+        const travelForward = forwardFromYaw(s.skiYaw, this._f).multiplyScalar(s.stanceSign);
+
+        s.travelDir.set(v.x, 0, v.z);
+        if (s.travelDir.lengthSq() > 0.0001) s.travelDir.normalize();
+        else s.travelDir.copy(travelForward);
+
+        const balanceTarget = s.grounded && !s.crashing ? 1 : Math.max(s.balance, 0.35);
+        s.balance = damp(s.balance, balanceTarget, s.grounded ? 3.2 : 0.8, dt);
+        s.crashTimer = this.crashTimer;
+        s.rotationalVelocity.pitch = 0;
+        s.rotationalVelocity.roll = 0;
+      }
+    }
+
+    class SkierRig {
+      constructor() {
+        this.root = new THREE.Group();
+        this.root.name = 'ProfessionalFreestyleSkier';
+        this.visual = new THREE.Group();
+        this.pelvis = new THREE.Group();
+        this.pelvis.position.y = 1.18;
+
+        this.root.add(this.visual);
+        this.visual.add(this.pelvis);
+
+        this.materials = this.createMaterials();
+        this.build();
+
+        this.root.traverse(obj => {
+          if (obj instanceof THREE.Mesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+      }
+
+      createMaterials() {
+        return {
+          jacket: new THREE.MeshStandardMaterial({
+            map: fabricTexture('#e35a3d', '#ffd2b5'),
+            color: 0xffffff,
+            roughness: 0.78,
+            metalness: 0.02
+          }),
+          pants: new THREE.MeshStandardMaterial({
+            map: fabricTexture('#18375c', '#4f83bd'),
+            color: 0xffffff,
+            roughness: 0.84
+          }),
+          accent: new THREE.MeshStandardMaterial({
+            color: 0x8fe9ff, roughness: 0.5, metalness: 0.08
+          }),
+          helmet: new THREE.MeshStandardMaterial({
+            color: 0x14263a, roughness: 0.34, metalness: 0.18
+          }),
+          goggle: new THREE.MeshStandardMaterial({
+            color: 0x5ed4ff,
+            emissive: 0x0b3d55,
+            emissiveIntensity: 0.25,
+            roughness: 0.12,
+            metalness: 0.55
+          }),
+          dark: new THREE.MeshStandardMaterial({
+            color: 0x0e1722, roughness: 0.72, metalness: 0.08
+          }),
+          glove: new THREE.MeshStandardMaterial({
+            color: 0x101a26, roughness: 0.8
+          }),
+          boot: new THREE.MeshStandardMaterial({
+            color: 0x233248, roughness: 0.62, metalness: 0.12
+          }),
+          skiTop: new THREE.MeshStandardMaterial({
+            color: 0xffca4a, roughness: 0.38, metalness: 0.18
+          }),
+          skiEdge: new THREE.MeshStandardMaterial({
+            color: 0xb9d7e8, roughness: 0.28, metalness: 0.72
+          }),
+          pole: new THREE.MeshStandardMaterial({
+            color: 0xc9e8f5, roughness: 0.35, metalness: 0.65
+          })
+        };
+      }
+
+      addMesh(parent, geometry, material, position = [0, 0, 0], rotation = [0, 0, 0], scale) {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(...position);
+        mesh.rotation.set(...rotation);
+        if (scale) mesh.scale.set(...scale);
+        parent.add(mesh);
+        return mesh;
+      }
+
+      build() {
+        const m = this.materials;
+
+        this.addMesh(this.pelvis, new THREE.BoxGeometry(0.62, 0.28, 0.38), m.pants);
+
+        this.torso = new THREE.Group();
+        this.torso.position.set(0, 0.08, 0);
+        this.pelvis.add(this.torso);
+
+        this.addMesh(
+          this.torso,
+          new THREE.CapsuleGeometry(0.32, 0.52, 5, 12),
+          m.jacket,
+          [0, 0.48, 0],
+          [0, 0, 0],
+          [1.05, 1, 0.74]
+        );
+        this.addMesh(this.torso, new THREE.BoxGeometry(0.56, 0.075, 0.035), m.accent, [0, 0.72, -0.245]);
+        this.addMesh(this.torso, new THREE.BoxGeometry(0.16, 0.12, 0.025), m.dark, [-0.17, 0.48, -0.255]);
+
+        this.head = new THREE.Group();
+        this.head.position.set(0, 0.95, 0);
+        this.torso.add(this.head);
+
+        this.addMesh(
+          this.head,
+          new THREE.SphereGeometry(0.24, 16, 12),
+          m.helmet,
+          [0, 0.08, 0],
+          [0, 0, 0],
+          [1, 1.08, 0.98]
+        );
+        this.addMesh(this.head, new THREE.BoxGeometry(0.43, 0.14, 0.09), m.goggle, [0, 0.09, -0.225]);
+        this.addMesh(this.head, new THREE.BoxGeometry(0.47, 0.045, 0.25), m.dark, [0, 0.13, -0.02]);
+
+        this.shoulderL = this.buildArm(-1);
+        this.shoulderR = this.buildArm(1);
+
+        this.buildLeg(-1);
+        this.buildLeg(1);
+      }
+
+      buildArm(side) {
+        const m = this.materials;
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * 0.38, 0.72, 0);
+        this.pelvis.add(shoulder);
+
+        this.addMesh(shoulder, new THREE.CapsuleGeometry(0.09, 0.32, 4, 8), m.jacket, [0, -0.22, 0]);
+
+        const elbow = new THREE.Group();
+        elbow.position.set(0, -0.42, 0);
+        shoulder.add(elbow);
+        this.addMesh(elbow, new THREE.CapsuleGeometry(0.075, 0.28, 4, 8), m.jacket, [0, -0.2, 0]);
+
+        const glove = new THREE.Group();
+        glove.position.set(0, -0.38, 0);
+        elbow.add(glove);
+        this.addMesh(glove, new THREE.BoxGeometry(0.17, 0.16, 0.18), m.glove);
+
+        this.addMesh(
+          glove,
+          new THREE.CylinderGeometry(0.012, 0.012, 1.05, 6),
+          m.pole,
+          [side * 0.02, -0.4, 0.2],
+          [-0.28, 0, side * 0.05]
+        );
+        this.addMesh(
+          glove,
+          new THREE.TorusGeometry(0.065, 0.012, 6, 12),
+          m.pole,
+          [side * 0.02, -0.88, 0.34],
+          [Math.PI / 2, 0, 0]
+        );
+
+        return shoulder;
+      }
+
+      buildLeg(side) {
+        const m = this.materials;
+        const hip = new THREE.Group();
+        hip.position.set(side * 0.19, 0, 0);
+        this.pelvis.add(hip);
+
+        this.addMesh(hip, new THREE.CapsuleGeometry(0.13, 0.38, 4, 10), m.pants, [0, -0.25, 0]);
+
+        const knee = new THREE.Group();
+        knee.position.set(0, -0.52, 0);
+        hip.add(knee);
+        this.addMesh(knee, new THREE.CapsuleGeometry(0.115, 0.34, 4, 10), m.pants, [0, -0.23, 0]);
+
+        const bootGroup = new THREE.Group();
+        bootGroup.position.set(0, -0.48, 0);
+        knee.add(bootGroup);
+        this.addMesh(bootGroup, new THREE.BoxGeometry(0.28, 0.22, 0.46), m.boot, [0, -0.02, -0.06]);
+        this.addMesh(bootGroup, new THREE.BoxGeometry(0.30, 0.045, 0.18), m.dark, [0, 0.1, -0.08]);
+
+        // Skis are children of boot groups, so they stay visibly attached.
+        const ski = new THREE.Group();
+        ski.position.set(0, -0.16, -0.1);
+        bootGroup.add(ski);
+        this.addMesh(ski, new THREE.BoxGeometry(0.18, 0.055, 2.35), m.skiTop);
+        this.addMesh(ski, new THREE.BoxGeometry(0.025, 0.062, 2.35), m.skiEdge, [side * -0.09, -0.005, 0]);
+        this.addMesh(
+          ski,
+          new THREE.CapsuleGeometry(0.09, 0.18, 3, 8),
+          m.skiTop,
+          [0, 0.025, -1.2],
+          [Math.PI / 2, 0, 0],
+          [1, 0.35, 0.5]
+        );
+        this.addMesh(ski, new THREE.BoxGeometry(0.18, 0.06, 0.18), m.skiTop, [0, 0.015, 1.2]);
+
+        if (side === -1) {
+          this.legL = hip;
+          this.kneeL = knee;
+          this.skiL = ski;
+        } else {
+          this.legR = hip;
+          this.kneeR = knee;
+          this.skiR = ski;
+        }
+
+        return hip;
+      }
+
+      update(state, dt) {
+        const speed = Math.hypot(state.velocity.x, state.velocity.z);
+        const speedFactor = clamp(speed / 35, 0, 1);
+
+        this.root.position.copy(state.position);
+        this.root.rotation.y = state.facingYaw;
+
+        const travelLean = clamp(
+          state.yawVelocity * 0.2 + state.steer * 0.08 * speedFactor,
+          -0.38,
+          0.38
+        );
+        const bodyLean = travelLean * state.stanceSign;
+
+        this.visual.rotation.z = damp(this.visual.rotation.z, state.crashing ? 1.12 : bodyLean, 8, dt);
+        this.visual.rotation.x = damp(this.visual.rotation.x, state.crashing ? 0.42 : 0, 8, dt);
+
+        const crouch =
+          (state.tuck ? 0.22 : 0) +
+          (state.brake ? 0.16 : 0) +
+          state.popCharge * 0.3 +
+          (!state.grounded ? 0.1 : 0);
+
+        this.pelvis.position.y = damp(
+          this.pelvis.position.y,
+          state.crashing ? 0.62 : 1.18 - crouch,
+          10,
+          dt
+        );
+
+        const torsoPitch = state.crashing
+          ? 0.78
+          : state.tuck
+            ? -0.62
+            : !state.grounded
+              ? -0.22
+              : -0.11;
+
+        this.torso.rotation.x = damp(this.torso.rotation.x, torsoPitch, 8, dt);
+        this.torso.rotation.y = damp(
+          this.torso.rotation.y,
+          state.stance === 'switch' ? 0.1 : -0.02 * state.steer,
+          6,
+          dt
+        );
+        this.head.rotation.y = damp(this.head.rotation.y, state.stance === 'switch' ? 0.42 : 0, 6, dt);
+
+        const armPitch = state.crashing ? 1.1 : state.tuck ? -0.95 : state.grounded ? -0.18 : -0.42;
+        const armSpread = state.crashing ? 0.8 : state.grounded ? -0.18 : -0.5;
+
+        this.shoulderL.rotation.x = damp(this.shoulderL.rotation.x, armPitch + bodyLean * 0.4, 8, dt);
+        this.shoulderR.rotation.x = damp(this.shoulderR.rotation.x, armPitch - bodyLean * 0.4, 8, dt);
+        this.shoulderL.rotation.z = damp(this.shoulderL.rotation.z, armSpread, 8, dt);
+        this.shoulderR.rotation.z = damp(this.shoulderR.rotation.z, -armSpread, 8, dt);
+
+        const kneeTarget = state.crashing ? 0.9 : state.grounded ? crouch * 1.25 : 0.48;
+        this.legL.rotation.x = damp(this.legL.rotation.x, -kneeTarget * 0.32, 9, dt);
+        this.legR.rotation.x = damp(this.legR.rotation.x, -kneeTarget * 0.32, 9, dt);
+        this.kneeL.rotation.x = damp(this.kneeL.rotation.x, kneeTarget, 9, dt);
+        this.kneeR.rotation.x = damp(this.kneeR.rotation.x, kneeTarget, 9, dt);
+
+        const plow = state.brake && state.grounded ? 0.16 : 0;
+        this.legL.rotation.y = damp(this.legL.rotation.y, -plow, 10, dt);
+        this.legR.rotation.y = damp(this.legR.rotation.y, plow, 10, dt);
+
+        const edge = clamp(state.yawVelocity * state.stanceSign * 0.045, -0.13, 0.13);
+        this.skiL.rotation.z = damp(this.skiL.rotation.z, edge, 10, dt);
+        this.skiR.rotation.z = damp(this.skiR.rotation.z, edge, 10, dt);
+      }
+    }
+
+    function fabricTexture(base, accent) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, 128, 128);
+
+      for (let i = 0; i < 900; i++) {
+        const x = (i * 37) % 128;
+        const y = (i * 61 + 17) % 128;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.035)';
+        ctx.fillRect(x, y, 2, 1);
+      }
+
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 7;
+      for (let x = -128; x < 256; x += 42) {
+        ctx.beginPath();
+        ctx.moveTo(x, 128);
+        ctx.lineTo(x + 72, 0);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 4;
+      return texture;
+    }
+
+    class CameraRig {
+      constructor(aspect) {
+        this.camera = new THREE.PerspectiveCamera(64, aspect, 0.1, 2500);
+        this.camera.position.set(38, 150, 90);
+        this.menuTime = 0;
+        this.smoothLook = new THREE.Vector3();
+        this.desiredPos = new THREE.Vector3();
+        this.lookTarget = new THREE.Vector3();
+        this._f = new THREE.Vector3();
+      }
+
+      resize(aspect) {
+        this.camera.aspect = aspect;
+        this.camera.updateProjectionMatrix();
+      }
+
+      updateMenu(mountain, dt) {
+        this.menuTime += dt;
+        const t = this.menuTime;
+        this.camera.position.set(
+          38 + Math.sin(t * 0.08) * 8,
+          mountain.height(0, -90) + 28,
+          85 + Math.cos(t * 0.07) * 10
+        );
+        this.smoothLook.set(0, mountain.height(0, -220) + 8, -240);
+        this.camera.lookAt(this.smoothLook);
+        this.camera.fov = damp(this.camera.fov, 58, 3, dt);
+        this.camera.updateProjectionMatrix();
+      }
+
+      snap(state, mountain) {
+        this.computeViews(state, mountain);
+        this.camera.position.copy(this.desiredPos);
+        this.smoothLook.copy(this.lookTarget);
+        this.camera.lookAt(this.smoothLook);
+      }
+
+      update(state, mountain, dt) {
+        this.computeViews(state, mountain);
+        dampVec3(this.camera.position, this.desiredPos, 6, dt);
+        dampVec3(this.smoothLook, this.lookTarget, 8, dt);
+        this.camera.lookAt(this.smoothLook);
+
+        const speed = Math.hypot(state.velocity.x, state.velocity.z);
+        const speedFactor = clamp(speed / MAX_SPEED, 0, 1);
+        this.camera.fov = damp(this.camera.fov, 62 + speedFactor * 10, 4, dt);
+        this.camera.updateProjectionMatrix();
+      }
+
+      computeViews(state, mountain) {
+        const speed = Math.hypot(state.velocity.x, state.velocity.z);
+        const speedFactor = clamp(speed / MAX_SPEED, 0, 1);
+
+        // Camera follows direction of travel, not body facing. During switch
+        // skiing the skier can face uphill while the camera frames the line.
+        const travelForward = forwardFromYaw(state.skiYaw, this._f).multiplyScalar(state.stanceSign);
+        const distance = 9.5 + speedFactor * 5.5;
+        const height = 3.2 + speedFactor * 1.3;
+
+        this.desiredPos.copy(state.position);
+        this.desiredPos.addScaledVector(travelForward, -distance);
+        this.desiredPos.y += height;
+
+        const minY = mountain.height(this.desiredPos.x, this.desiredPos.z) + 2.4;
+        if (this.desiredPos.y < minY) this.desiredPos.y = minY;
+
+        this.lookTarget.copy(state.position);
+        this.lookTarget.addScaledVector(travelForward, 5 + speedFactor * 8);
+        this.lookTarget.y += 1.35;
+      }
+    }
+
+    class UI {
+      constructor(root, input, callbacks) {
+        this.root = root;
+        this.input = input;
+        this.callbacks = callbacks;
+        this.state = 'menu';
+        this.landingTimer = 0;
+        this.toastTimer = 0;
+        this.lastLandingTime = 0;
+
+        this.hud = this.mustQuery('#hud');
+        this.overlay = this.mustQuery('#overlay');
+        this.onOverlayClick = this.onOverlayClick.bind(this);
+        this.overlay.addEventListener('click', this.onOverlayClick);
+
+        this.input.onBindingsChanged = () => {
+          if (this.state === 'controls') this.renderControls();
+        };
+
+        this.setState('menu');
+      }
+
+      setState(state) {
+        this.state = state;
+        this.overlay.classList.toggle('visible', state !== 'playing');
+        this.hud.classList.toggle('hidden', state === 'menu' || state === 'controls');
+        this.hud.classList.toggle('dimmed', state === 'paused');
+
+        if (state === 'menu') this.renderMenu();
+        else if (state === 'paused') this.renderPause();
+        else if (state === 'controls') this.renderControls();
+      }
+
+      tick(dt) {
+        if (this.landingTimer > 0) {
+          this.landingTimer -= dt;
+          if (this.landingTimer <= 0) this.mustQuery('#landingCard').classList.remove('visible');
+        }
+        if (this.toastTimer > 0) {
+          this.toastTimer -= dt;
+          if (this.toastTimer <= 0) this.mustQuery('#toast').classList.remove('visible');
+        }
+      }
+
+      updateHud(data) {
+        if (this.state !== 'playing' && this.state !== 'paused') return;
+
+        this.setText('#speedValue', String(Math.round(data.speedKmh)));
+        this.setText('#stanceValue', data.stance === 'switch' ? 'SWITCH / FAKIE' : 'FORWARD');
+        this.setText(
+          '#airValue',
+          data.crashing ? 'CRASHED' : data.grounded ? 'GROUNDED' : `AIR ${data.airTime.toFixed(1)}s`
+        );
+
+        this.mustQuery('#popFill').style.transform = `scaleX(${data.popCharge.toFixed(3)})`;
+
+        const pct = Math.round(data.progress * 100);
+        this.setText('#progressValue', `${pct}%`);
+        this.mustQuery('#progressFill').style.transform = `scaleX(${data.progress.toFixed(3)})`;
+        this.setText('#checkpointValue', `${data.checkpointIndex + 1} / 3`);
+        this.setText('#timerValue', formatRunTime(data.elapsed));
+        this.mustQuery('#crashBanner').classList.toggle('visible', data.crashing);
+
+        if (data.landing && data.landing.time !== this.lastLandingTime) {
+          this.lastLandingTime = data.landing.time;
+          this.showLanding(data.landing);
+        }
+      }
+
+      showToast(message, kind = 'info', duration = 2.4) {
+        const toast = this.mustQuery('#toast');
+        toast.textContent = message;
+        toast.className = `toast visible ${kind}`;
+        this.toastTimer = duration;
+      }
+
+      showLanding(result) {
+        const card = this.mustQuery('#landingCard');
+        const label = result.quality.toUpperCase();
+        const switchText = result.switchLanding ? ' · SWITCH LANDING' : '';
+        const crashText = result.quality === 'crash' ? ' · RECOVERING' : '';
+        card.innerHTML = `
+          <strong>${label}${switchText}${crashText}</strong>
+          <span>Alignment ${(result.alignment * 100).toFixed(0)}% · Impact ${result.impact.toFixed(1)} · ${Math.round(result.speed * 3.6)} km/h</span>`;
+        card.className = `landing-card visible ${result.quality}`;
+        this.landingTimer = 2.1;
+      }
+
+      renderMenu() {
+        this.overlay.innerHTML = `
+          <div class="menu-gradient"></div>
+          <section class="menu-panel">
+            <div class="eyebrow">ORIGINAL FREESKI PROJECT · PHASE 1</div>
+            <h1 class="logo">DOWNHILL<br /><span>RUSH</span></h1>
+            <p class="tagline">Carve. Pop. Switch. Find the line.</p>
+            <div class="menu-actions">
+              <button class="primary" data-action="play">PLAY</button>
+              <button data-action="controls">CONTROLS</button>
+            </div>
+            <p class="menu-note">One mountain. Real ski physics. Forward and switch skiing. No fake menus.</p>
+          </section>`;
+      }
+
+      renderPause() {
+        this.overlay.innerHTML = `
+          <div class="panel pause-panel">
+            <div class="eyebrow">SIMULATION PAUSED</div>
+            <h2>PAUSED</h2>
+            <button class="primary" data-action="resume">RESUME</button>
+            <button data-action="restart">RESTART RUN</button>
+            <button data-action="controls">CONTROLS</button>
+            <button class="quiet" data-action="main-menu">RETURN TO MAIN MENU</button>
+          </div>`;
+      }
+
+      renderControls() {
+        const rows = ACTION_ORDER.map(action => {
+          const slots = [];
+          for (let i = 0; i < SLOTS_PER_ACTION; i++) {
+            const listening =
+              this.input.rebindTarget &&
+              this.input.rebindTarget.action === action &&
+              this.input.rebindTarget.index === i
+                ? 'listening'
+                : '';
+            slots.push(`
+              <button
+                class="key ${listening}"
+                data-action="rebind"
+                data-bind-action="${action}"
+                data-bind-index="${i}"
+              >${this.input.getBindingLabel(action, i)}</button>`);
+            if (i === 0) slots.push('<span class="key-or">/</span>');
+          }
+
+          return `
+            <div class="bind-row">
+              <span>${ACTION_LABELS[action]}</span>
+              <div class="bind-keys">${slots.join('')}</div>
+            </div>`;
+        }).join('');
+
+        this.overlay.innerHTML = `
+          <div class="panel controls-panel">
+            <div class="eyebrow">REBINDABLE KEYBOARD</div>
+            <h2>CONTROLS</h2>
+            <p class="panel-copy">Click a key, then press any keyboard key. Bindings save locally.</p>
+            <div class="bind-list">${rows}</div>
+            <div class="panel-actions">
+              <button data-action="defaults">RESTORE DEFAULTS</button>
+              <button class="primary" data-action="back">BACK</button>
+            </div>
+            <p class="panel-foot">Current pause keys: ${this.input.bindings.pause
+              .filter(Boolean)
+              .map(codeLabel)
+              .join(' / ')}</p>
+          </div>`;
+      }
+
+      onOverlayClick(event) {
+        const target = event.target;
+        const button = target.closest('[data-action]');
+        if (!button) return;
+
+        const action = button.dataset.action;
+
+        if (action === 'play') this.callbacks.onPlay();
+        else if (action === 'resume') this.callbacks.onResume();
+        else if (action === 'restart') this.callbacks.onRestart();
+        else if (action === 'main-menu') this.callbacks.onMainMenu();
+        else if (action === 'controls') this.callbacks.onControls();
+        else if (action === 'defaults') this.input.resetDefaults();
+        else if (action === 'back') {
+          if (this.input.rebindTarget) this.input.cancelRebind();
+          this.callbacks.onBack();
+        } else if (action === 'rebind') {
+          const bindAction = button.dataset.bindAction;
+          const index = Number(button.dataset.bindIndex);
+          if (ACTION_ORDER.includes(bindAction) && Number.isInteger(index)) {
+            this.input.beginRebind(bindAction, index);
+          }
+        }
+      }
+
+      mustQuery(selector) {
+        const element = this.root.querySelector(selector);
+        if (!element) throw new Error(`UI element missing: ${selector}`);
+        return element;
+      }
+
+      setText(selector, text) {
+        this.mustQuery(selector).textContent = text;
+      }
+    }
+
+    class Game {
+      constructor(container) {
+        this.renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          powerPreference: 'high-performance'
+        });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.05;
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(this.renderer.domElement);
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0xa8d2ef);
+        this.scene.fog = new THREE.FogExp2(0xbcd8ee, 0.00125);
+
+        this.clock = new THREE.Clock();
+        this.state = 'menu';
+        this.controlsReturn = 'menu';
+        this.lastCheckpoint = 0;
+        this.lastStance = 'forward';
+        this.runCompleteShown = false;
+
+        this.addLights();
+        this.addBackdrop();
+
+        this.mountain = new Mountain();
+        this.scene.add(this.mountain.group);
+
+        this.input = new InputSystem();
+        this.physics = new SkiPhysics(this.mountain, this.input);
+        this.rig = new SkierRig();
+        this.scene.add(this.rig.root);
+        this.cameraRig = new CameraRig(window.innerWidth / window.innerHeight);
+
+        this.ui = new UI(uiRoot, this.input, {
+          onPlay: () => this.startRun(0),
+          onResume: () => this.setState('playing'),
+          onRestart: () => this.startRun(0),
+          onMainMenu: () => {
+            this.physics.reset(0);
+            this.physics.elapsed = 0;
+            this.cameraRig.updateMenu(this.mountain, 0);
+            this.setState('menu');
+          },
+          onControls: () => {
+            if (this.state !== 'controls') this.controlsReturn = this.state;
+            this.setState('controls');
+          },
+          onBack: () => this.backFromControls()
+        });
+
+        this.rig.update(this.physics.state, 1 / 60);
+        this.cameraRig.updateMenu(this.mountain, 0);
+
+        this.onResize = this.onResize.bind(this);
+        this.loop = this.loop.bind(this);
+        window.addEventListener('resize', this.onResize);
+        requestAnimationFrame(this.loop);
+      }
+
+      startRun(index) {
+        this.physics.reset(index);
+        this.physics.elapsed = 0;
+        this.cameraRig.snap(this.physics.state, this.mountain);
+        this.runCompleteShown = false;
+        this.lastCheckpoint = this.physics.checkpointIndex;
+        this.lastStance = this.physics.state.stance;
+        this.setState('playing');
+        this.ui.showToast('RUN STARTED · TOP GATE', 'info', 1.8);
+      }
+
+      setState(next) {
+        this.state = next;
+        this.ui.setState(next);
+      }
+
+      backFromControls() {
+        if (this.input.rebindTarget) this.input.cancelRebind();
+        this.setState(this.controlsReturn === 'controls' ? 'menu' : this.controlsReturn);
+      }
+
+      loop() {
+        requestAnimationFrame(this.loop);
+        const dt = Math.min(this.clock.getDelta(), 0.05);
+        this.update(dt);
+        this.renderer.render(this.scene, this.cameraRig.camera);
+      }
+
+      update(dt) {
+        if (this.input.wasPressed('pause')) {
+          if (this.state === 'playing') this.setState('paused');
+          else if (this.state === 'paused') this.setState('playing');
+          else if (this.state === 'controls') this.backFromControls();
+        }
+
+        if (this.state === 'playing') {
+          this.physics.update(dt);
+          this.rig.update(this.physics.state, dt);
+          this.cameraRig.update(this.physics.state, this.mountain, dt);
+
+          if (this.physics.state.stance !== this.lastStance) {
+            this.lastStance = this.physics.state.stance;
+            this.ui.showToast(
+              this.lastStance === 'switch'
+                ? 'SWITCH STANCE · TIPS UPHILL, MOMENTUM DOWNHILL'
+                : 'FORWARD STANCE',
+              'accent',
+              1.7
+            );
+          }
+
+          if (this.physics.checkpointIndex > this.lastCheckpoint) {
+            this.lastCheckpoint = this.physics.checkpointIndex;
+            this.ui.showToast(`CHECKPOINT ${this.lastCheckpoint + 1} / 3`, 'accent', 1.5);
+          }
+
+          if (this.physics.runComplete && !this.runCompleteShown) {
+            this.runCompleteShown = true;
+            this.ui.showToast('RUN COMPLETE · FREE SKI CONTINUES', 'accent', 2.6);
+          }
+
+          this.ui.tick(dt);
+          this.ui.updateHud({
+            speedKmh: this.physics.speedKmh,
+            stance: this.physics.state.stance,
+            grounded: this.physics.state.grounded,
+            airTime: this.physics.state.airTime,
+            popCharge: this.physics.state.popCharge,
+            progress: this.physics.progress,
+            checkpointIndex: this.physics.checkpointIndex,
+            crashing: this.physics.state.crashing,
+            landing: this.physics.lastLanding,
+            elapsed: this.physics.elapsed
+          });
+        } else if (this.state === 'menu') {
+          this.cameraRig.updateMenu(this.mountain, dt);
+          this.rig.update(this.physics.state, dt);
+        }
+        // paused / controls: physics, rig, camera, timer and UI feedback
+        // timers are intentionally frozen.
+
+        this.input.endFrame();
+      }
+
+      addLights() {
+        this.scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x4d6f8c, 1.15));
+
+        const sun = new THREE.DirectionalLight(0xffffff, 2.35);
+        sun.position.set(-80, 190, 90);
+        sun.target.position.set(0, 50, -450);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        sun.shadow.camera.left = -170;
+        sun.shadow.camera.right = 170;
+        sun.shadow.camera.top = 650;
+        sun.shadow.camera.bottom = -650;
+        sun.shadow.camera.near = 1;
+        sun.shadow.camera.far = 1200;
+        sun.shadow.camera.updateProjectionMatrix();
+        sun.shadow.bias = -0.0004;
+
+        this.scene.add(sun);
+        this.scene.add(sun.target);
+      }
+
+      addBackdrop() {
+        const material = new THREE.MeshStandardMaterial({
+          color: 0x7393b5,
+          roughness: 1,
+          flatShading: true
+        });
+        const ridges = [
+          [-190, -1180, 1.2, 210],
+          [20, -1260, 1.6, 270],
+          [220, -1160, 1.15, 190],
+          [-360, -1320, 1.45, 230]
+        ];
+
+        for (const [x, z, scale, height] of ridges) {
+          const ridge = new THREE.Mesh(new THREE.ConeGeometry(85 * scale, height, 4), material);
+          ridge.position.set(x, -35 + height / 2, z);
+          ridge.rotation.y = Math.PI / 4;
+          ridge.scale.z = 0.55;
+          this.scene.add(ridge);
+        }
+      }
+
+      onResize() {
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.cameraRig.resize(window.innerWidth / window.innerHeight);
+      }
+    }
+
+    new Game(document.getElementById('app'));
+  })();
+  </script>
+</body>
+</html>
